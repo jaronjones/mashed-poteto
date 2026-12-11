@@ -239,7 +239,7 @@ const forbidden = [
   [/\.mdc\b/, "Cursor rule file"],
   [/agent-transcripts/, "Cursor transcript path"],
   [/cursor-team-kit/, "cursor-team-kit reference"],
-  [/\b(claude-opus-5-5|grok-4\.7)-(max|xhigh|high|medium|low)(-fast)?\b/, "Cursor model slug"],
+  [/\b(claude-opus-5-5|claude-fable-5-[12]|claude-sonnet-5-5|claude-haiku-5-5|grok-4\.7|gemini-4-neon)-(max|xhigh|high|medium|low)(-fast)?\b/, "Cursor model slug"],
   [/`Task`|\bTask tool\b|\bTask call|\bTask subagent|`Task` call/, "Cursor Task tool"],
   [/Cursor's built-in|built into Cursor|\bin Cursor\b|Cursor restart|Cursor dashboard|Cursor model picker|cursor automations?|Cursor Slack|Cursor environment|Cursor subagents|Cursor's own|Cursor's docs|Cursor's Plan|Cursor protocol|api2\.cursor\.sh/i, "Cursor-specific feature"],
   [/environment: "(cloud|local)"/, "Cursor spawn environment"],

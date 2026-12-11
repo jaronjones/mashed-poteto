@@ -38,7 +38,6 @@ Ask which harness runs the routes: `claude`, `codex`, `grok`, or `opencode`. Ins
 
 Start a fresh headless run of that harness rooted in the target repository, for example with `pstack-run --model inherit-parent --via <harness> --cwd <target-repository>`. Verify that these shared pstack skills resolve there:
 
-- `how`
 - `why`
 - `tdd`
 - `unslop`

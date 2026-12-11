@@ -15,7 +15,7 @@ const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 const CLIS = ["claude", "codex", "grok", "opencode"];
 const PROVIDER_CLI = { anthropic: "claude", openai: "codex", xai: "grok" };
 const NATIVE_PROVIDER = { claude: "anthropic", codex: "openai", grok: "xai", opencode: null };
-const CLAUDE_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-1"];
+const CLAUDE_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2", "claude-fable-5-1"];
 
 const usage = `usage:
   pstack-run --model <provider/model#effort|inherit-parent|auto> [--via claude|codex|grok|opencode]

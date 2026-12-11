@@ -1,6 +1,6 @@
 # Porting conventions
 
-mashed-poteto is a port of [pstack](https://github.com/cursor/plugins/tree/main/pstack) (Cursor) to Claude Code, Codex CLI, OpenCode and Grok Build. The port is based on cursor/plugins@c742dd61706fbacc1b95f1a20b7b988cf096ce6c. `src/` holds the ported, harness-neutral source. `scripts/build.mjs` renders `src/` into `dist/<harness>/` for each target.
+mashed-poteto is a port of [pstack](https://github.com/cursor/plugins/tree/main/pstack) (Cursor) to Claude Code, Codex CLI, OpenCode and Grok Build. The port is based on cursor/plugins@69cc6836c79e0fe9ec02748f638d76b2caf0f554 (pstack 0.15.51; last pstack change at aa9d1df). `src/` holds the ported, harness-neutral source. `scripts/build.mjs` renders `src/` into `dist/<harness>/` for each target.
 
 ## Rules for `src/`
 

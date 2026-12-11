@@ -19,13 +19,13 @@ When pstack is installed as a plugin, the harness may namespace these types, for
 
 ## Model values
 
-Role lines in {{models_file}} and skill defaults use `provider/model#effort`, for example `anthropic/claude-opus-5-5#xhigh` or `xai/grok-4.7#xhigh`. Effort is one of `max`, `xhigh`, `high`, `medium`, `low`. Two aliases are always valid: `inherit-parent` and `auto`. Both mean the spawn runs on the parent chat model.
+Role lines in {{models_file}} and skill defaults use `provider/model#effort`, for example `anthropic/claude-opus-5-5#xhigh` or `xai/grok-4.7#xhigh`. Effort is one of `xhigh`, `high`, `medium`, `low`. No role runs above `xhigh`. Two aliases are always valid: `inherit-parent` and `auto`. Both mean the spawn runs on the parent chat model.
 
 When a skill names a role, read that role's line in {{models_file}}. If the file or the line is missing, use the default the skill gives.
 
 ## Spawning
 
-Every spawn resolves to one of three routes. Pick it per model value.
+Every spawn resolves to one of three routes. Pick it per model value. Put `Read <path>/worker.md before anything else.` as the first line of every kickoff, with `<path>` the absolute path of the `poteto-mode` skill folder. That file is operator rules every spawned agent must read first.
 
 1. **Parent.** The value is `inherit-parent` or `auto`. Spawn natively and leave the model unset.
 {{#if claude}}2. **Native.** The provider is `anthropic` and the model is the current one of its family. Spawn natively with {{spawn_tool}}, `model` set to the family alias (`claude-opus-*` → `opus`, `claude-sonnet-*` → `sonnet`, `claude-haiku-*` → `haiku`, `claude-fable-*` → `fable`) and `effort` set to the effort part. The spawn tool takes only these aliases. A pinned older model takes the Bridge, which passes the full id to `claude --model`.
@@ -72,7 +72,7 @@ If `pstack-run` reports that no installed CLI serves the provider, run that seat
 
 ### Panels
 
-A panel role (arena runners, architect runners, interrogate reviewers) is a list. One spawn runs per entry, alias entries included, so the list length sets the count. Launch every member of a panel in one message so they run concurrently. Each member takes its own route. A panel can mix native and bridged members.
+A panel role (arena runners, interrogate reviewers) is a list. One spawn runs per entry, alias entries included, so the list length sets the count. Launch every member of a panel in one message so they run concurrently. Each member takes its own route. A panel can mix native and bridged members.
 
 ### Read-only
 
@@ -99,7 +99,7 @@ An isolated spawn gets its own checkout, so parallel agents never write the same
 
 ## Agent store
 
-Long-running programs (orchestrate, multi-phase plans) keep durable state in `~/.config/pstack/store/<repo-name>/`: the ledger, `units.tsv`, standing orders, plan files, and the inbox. Upstream kept these in its agent store. Every harness and every bridged run reads the same path, so a program survives a harness restart or a switch to another harness.
+Long-running programs (multi-phase plans, overnight runs) keep durable state in `~/.config/pstack/store/<repo-name>/`: the ledger, `units.tsv`, standing orders, plan files, and the inbox. Upstream kept these in its agent store. Every harness and every bridged run reads the same path, so a program survives a harness restart or a switch to another harness.
 
 ## Detecting models
 

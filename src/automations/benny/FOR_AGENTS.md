@@ -30,7 +30,7 @@ i want two `pstack-hookd` routes that work together in one slack issue channel.
 - i treat utility and debug bots as evidence, not delegation or fix ownership.
 - i allow subagents to help, but they cannot post to slack or receive slack credentials.
 - i want this entire pack committed at `.pstack/automations/benny/` in the target repository. its `SKILL.md` files are direct automation instructions, not registered plugin skills.
-- i want pstack installed for the harness that runs the routes (`./install.sh <harness>`) on the machine running `pstack-hookd`, only for shared dependencies such as `how`, `why`, `tdd`, `unslop`, and the required principle skills.
+- i want pstack installed for the harness that runs the routes (`./install.sh <harness>`) on the machine running `pstack-hookd`, only for shared dependencies such as `why`, `tdd`, `unslop`, and the required principle skills.
 - i want each route prompt to read its committed operational file directly. i do not want plugin cache paths, copied excerpts, or slash-skill discovery.
 - i keep user-owned configuration, feature maps, routing maps, route prompts, and secrets outside `.pstack/automations/benny/` so pack refreshes cannot overwrite them.
 - i want both automations to fail closed when channel coordinates, tracker access, the control adapter, or the feature map are missing or uncertain.
@@ -68,7 +68,7 @@ the human enters setup by pointing their agent at this file. do not look for or 
 
 i want pstack installed for the harness that runs the routes, on the machine that runs `pstack-hookd`. run `./install.sh <harness>` from the pstack checkout there. do not change unrelated harness settings or other plugins.
 
-i want verification from a fresh headless run of that harness rooted in the target repository. confirm that pstack's `how`, `why`, `tdd`, `unslop`, and the principle skills used by benny resolve there. do not count skills loaded from the current session.
+i want verification from a fresh headless run of that harness rooted in the target repository. confirm that pstack's `why`, `tdd`, `unslop`, and the principle skills used by benny resolve there. do not count skills loaded from the current session.
 
 if pstack cannot be installed for that harness or any shared dependency does not resolve, stop and explain what failed. do not add `.pstack/automations/benny/skills/` to a plugin manifest or expect its files to appear in the slash-skill list.
 
