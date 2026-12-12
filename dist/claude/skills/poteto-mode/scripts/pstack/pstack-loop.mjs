@@ -9,7 +9,7 @@ import { permissionArgs, resolvePermissions } from "./permissions.mjs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
-const HARNESSES = ["codex", "opencode", "claude", "grok"];
+const HARNESSES = ["codex", "opencode", "claude", "grok", "agy"];
 const USAGE = `usage:
   pstack-loop start --harness <${HARNESSES.join("|")}> --session <id> --every <30s|10m|1h|1d>
                     --prompt-file <file> [--until '<shell check>'] [--max <n>] [--name <name>]
@@ -77,6 +77,8 @@ function resumeCommand(harness, session, prompt, promptFile, permissions = "defa
       return { bin, args: ["-p", "-r", session, ...perms], input: prompt };
     case "grok":
       return { bin, args: ["-r", session, ...perms, "--prompt-file", promptFile] };
+    case "agy":
+      return { bin, args: ["--conversation", session, ...perms, "-p", "Follow the instructions provided on stdin exactly."], input: prompt };
   }
 }
 

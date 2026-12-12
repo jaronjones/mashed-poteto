@@ -93,6 +93,28 @@ export const profiles = {
       manifest: "plugin.json",
     },
   },
+  agy: {
+    ...shared,
+    id: "agy",
+    harness: "Antigravity (agy)",
+    nativeProvider: "google",
+    spawn_tool: "the `invoke_subagent` tool (message with `send_message`, manage with `manage_subagents`)",
+    todo_tool: "the step checklist (`update_steps`)",
+    ask_tool: "`ask_question`",
+    invoke: "/",
+    project_skills_dir: "`.agents/skills`",
+    user_skills_dir: "`~/.gemini/config/skills`",
+    instructions_file: "`AGENTS.md` (or `GEMINI.md`)",
+    loop: "the `schedule` tool (`/schedule`)",
+    plan_mode: "Antigravity's plan mode (`/plan` or `agy --mode plan`)",
+    agent_list: "the subagent and background task lists (`manage_subagents` and `manage_task`)",
+    layout: {
+      skills: "skills",
+      agents: "agents",
+      agentExt: ".md",
+      manifest: "plugin.json",
+    },
+  },
 };
 
 export const harnessIds = Object.keys(profiles);

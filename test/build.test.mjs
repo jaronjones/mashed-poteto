@@ -26,6 +26,7 @@ test("skill names match their directories and descriptions survive", () => {
 test("manual-only skills stay manual on every harness", () => {
   assert.match(readFileSync(join(out, "claude/skills/arena/SKILL.md"), "utf8"), /disable-model-invocation: true/);
   assert.match(readFileSync(join(out, "grok/skills/arena/SKILL.md"), "utf8"), /disable-model-invocation: true/);
+  assert.match(readFileSync(join(out, "agy/skills/arena/SKILL.md"), "utf8"), /disable-model-invocation: true/);
   assert.match(readFileSync(join(out, "opencode/skills/arena/SKILL.md"), "utf8"), /"opencode\/autoinvoke": "false"/);
   assert.match(readFileSync(join(out, "codex/skills/arena/agents/openai.yaml"), "utf8"), /allow_implicit_invocation: false/);
 });
@@ -34,6 +35,11 @@ test("agents render in each harness's format", () => {
   assert.match(readFileSync(join(out, "claude/agents/pstack-reader.md"), "utf8"), /disallowedTools: "Edit, Write, NotebookEdit"/);
   assert.match(readFileSync(join(out, "opencode/agents/pstack-reader.md"), "utf8"), /mode: "subagent"\npermission:\n  "edit": "deny"/);
   assert.match(readFileSync(join(out, "grok/agents/pstack-reader.md"), "utf8"), /permission_mode: "plan"/);
+  assert.match(readFileSync(join(out, "agy/agents/pstack-reader.md"), "utf8"), /subagent: true\nmainAgent: false\npermissionMode: "plan"/);
+  assert.match(readFileSync(join(out, "agy/agents/poteto-agent.md"), "utf8"), /subagent: true\nmainAgent: false\npermissionMode: "default"/);
+  const agyManifest = JSON.parse(readFileSync(join(out, "agy/plugin.json"), "utf8"));
+  assert.equal(agyManifest.displayName, "pstack");
+  assert.equal(agyManifest.logo, "assets/logo.png");
   const toml = readFileSync(join(out, "codex/agents/poteto-agent.toml"), "utf8");
   assert.match(toml, /^name = "poteto-agent"\n/);
   assert.match(toml, /sandbox_mode = "workspace-write"\ndeveloper_instructions = '''\n/);

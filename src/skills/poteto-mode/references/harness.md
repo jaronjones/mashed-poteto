@@ -19,7 +19,7 @@ When pstack is installed as a plugin, the harness may namespace these types, for
 
 ## Model values
 
-Role lines in {{models_file}} and skill defaults use `provider/model#effort`, for example `anthropic/claude-opus-5-5#xhigh` or `xai/grok-4.7#xhigh`. Effort is one of `max`, `xhigh`, `high`, `medium`, `low`. Two aliases are always valid: `inherit-parent` and `auto`. Both mean the spawn runs on the parent chat model.
+Role lines in {{models_file}} and skill defaults use `provider/model#effort`, for example `anthropic/claude-opus-5-5#xhigh` or `google/gemini-4-neon#xhigh`. Effort is one of `max`, `xhigh`, `high`, `medium`, `low`. Two aliases are always valid: `inherit-parent` and `auto`. Both mean the spawn runs on the parent chat model.
 
 When a skill names a role, read that role's line in {{models_file}}. If the file or the line is missing, use the default the skill gives.
 
@@ -32,7 +32,8 @@ Every spawn resolves to one of three routes. Pick it per model value.
 {{/if}}{{#if codex}}2. **Native.** The provider is `openai`. Spawn natively with {{spawn_tool}}, `model` set to the model part and `reasoning_effort` set to the effort part.
 {{/if}}{{#if grok}}2. **Native.** The provider is `xai`, or the model is one you configured as a BYOK model in `~/.grok/config.toml`, and the effort part is empty or equals the model's configured effort (`default=` in `pstack-run --list`). Spawn natively with {{spawn_tool}} and `model` set to the model part. Grok Build sets effort per model in config, not per spawn, so any other effort takes the Bridge, which passes `--effort`. If the spawn tool exposes no `model` parameter in this session, take the Bridge.
 {{/if}}{{#if opencode}}2. **Native.** OpenCode's `task` tool cannot set a model per spawn. A value that names the model this chat already runs on counts as Parent. Every other value takes the Bridge.
-{{/if}}3. **Bridge.** Anything else. {{harness}} cannot run that model in a subagent, so a subagent runs it through `pstack-run`, which calls whichever installed CLI serves the provider (`claude -p` for `anthropic`, `codex exec` for `openai`, `grok -p` for `xai`, `opencode run` for any provider OpenCode is configured with).
+{{/if}}{{#if agy}}2. **Native.** `invoke_subagent` selects by model tier (`inherit`, `flash_lite`, `flash`, `pro`), not by exact `provider/model#effort`. A value that names the model this chat already runs on counts as Parent (`Model: "inherit"`). Any exact `provider/model#effort` takes the Bridge, which runs `agy -p --model <model> --effort <effort>` for Google models (and Anthropic models when `claude` is not installed) or the provider's CLI for others.
+{{/if}}3. **Bridge.** Anything else. {{harness}} cannot run that model in a subagent, so a subagent runs it through `pstack-run`, which calls whichever installed CLI serves the provider (`claude -p` for `anthropic`, `codex exec` for `openai`, `grok -p` for `xai`, `agy -p` for `google`, `opencode run` for any provider OpenCode is configured with).
 
 ### Native spawn parameters
 
@@ -56,6 +57,11 @@ Every spawn resolves to one of three routes. Pick it per model value.
 - Isolation: OpenCode has no per-spawn worktree option. Create one first (`git worktree add <dir> -b <branch>`) and tell the agent to work only inside `<dir>`. OpenCode has no cloud spawn, so use a worktree where upstream asked for a cloud agent.
 - Resume: `task_id` with the prior task's id.
 - Nesting: OpenCode removes the `task` tool inside a subagent unless the agent's permissions grant it. pstack's `poteto-agent` and `pstack-worker` grant it, so they can fan out natively. Any other agent that needs a fan-out runs `pstack-run` directly from its shell, one process per member.
+{{/if}}{{#if agy}}- Type: `TypeName` set to the pstack type from the table above, with a short distinct `Role` (2–5 words).
+- Background: `invoke_subagent` runs subagents in the background and notifies you automatically when each finishes. Do not poll.
+- Isolation: `Workspace: "share"` gives the subagent an isolated working copy sharing repo storage; `Workspace: "branch"` gives it an isolated clone. (Default `Workspace: "inherit"` shares your workspace.)
+- Resume or message a running agent: `send_message` with its `conversationId`. Inspect or stop subagents with `manage_subagents`.
+- Nesting: a subagent that needs its own multi-model fan-out runs `pstack-run` directly from its shell, one process per member.
 {{/if}}
 ### Bridge spawn
 
@@ -72,7 +78,7 @@ If `pstack-run` reports that no installed CLI serves the provider, run that seat
 
 ### Panels
 
-A panel role (arena runners, architect runners, interrogate reviewers) is a list. One spawn runs per entry, alias entries included, so the list length sets the count. Launch every member of a panel in one message so they run concurrently. Each member takes its own route. A panel can mix native and bridged members.
+A panel role (arena runners, interrogate reviewers) is a list. One spawn runs per entry, alias entries included, so the list length sets the count. Launch every member of a panel in one message so they run concurrently. Each member takes its own route. A panel can mix native and bridged members.
 
 ### Read-only
 
@@ -82,9 +88,9 @@ A bridged session has the bridged CLI's MCP servers, not this session's. Before 
 
 ## Permissions
 
-Unattended runs (Bridge spawns, `pstack-loop` ticks, `pstack-hookd` routes) cannot stop to ask for approval, so their permissions are set up front. Read-only runs are always read-only. Write runs default to each harness's sandbox: `acceptEdits` for `claude` and `grok`, `workspace-write` for `codex`, and opencode.json's permissions for `opencode`. In that mode a run can edit files, but commands outside the user's allowlist are denied, and Codex blocks network and writes outside the workspace (including `git push` and commits from a worktree whose `.git` lives elsewhere).
+Unattended runs (Bridge spawns, `pstack-loop` ticks, `pstack-hookd` routes) cannot stop to ask for approval, so their permissions are set up front. Read-only runs are always read-only. Write runs default to each harness's sandbox: `acceptEdits` for `claude` and `grok`, `accept-edits` for `agy`, `workspace-write` for `codex`, and opencode.json's permissions for `opencode`. In that mode a run can edit files, but commands outside the user's allowlist are denied, and Codex blocks network and writes outside the workspace (including `git push` and commits from a worktree whose `.git` lives elsewhere).
 
-Full access is opt-in. `bridge permissions: full` in {{models_file}} (written by `setup-pstack` when the user chooses it), `PSTACK_PERMISSIONS=full`, or `--permissions full` on one run switches write runs to `bypassPermissions` or `danger-full-access`. {{#if codex}}Codex fixes a subagent's sandbox in its agent file, so native `poteto-agent` and `pstack-worker` spawns get full access only after `./install.sh codex --full-access`. {{/if}}Never enable full access yourself. If a delegate fails on a permission or sandbox denial, report the denial and name the opt-in.
+Full access is opt-in. `bridge permissions: full` in {{models_file}} (written by `setup-pstack` when the user chooses it), `PSTACK_PERMISSIONS=full`, or `--permissions full` on one run switches write runs to `bypassPermissions`, `--dangerously-skip-permissions`, or `danger-full-access`. {{#if codex}}Codex fixes a subagent's sandbox in its agent file, so native `poteto-agent` and `pstack-worker` spawns get full access only after `./install.sh codex --full-access`. {{/if}}Never enable full access yourself. If a delegate fails on a permission or sandbox denial, report the denial and name the opt-in.
 
 ## Isolation
 
@@ -94,12 +100,13 @@ An isolated spawn gets its own checkout, so parallel agents never write the same
 {{/if}}{{#if grok}}- Native: `isolation: "worktree"`.
 {{/if}}{{#if codex}}- Native: create the worktree yourself (`git worktree add <dir> -b <branch> <base>`) and name `<dir>` in the brief. `codex cloud exec` is the cloud alternative when the user has Codex cloud set up.
 {{/if}}{{#if opencode}}- Native: create the worktree yourself (`git worktree add <dir> -b <branch> <base>`) and name `<dir>` in the brief.
+{{/if}}{{#if agy}}- Native: `Workspace: "share"` (isolated working copy) or `Workspace: "branch"` (isolated clone).
 {{/if}}- Bridge: create the worktree yourself and pass it as `--cwd`.
 - A spawn that must drive this machine's apps, simulators, or local transcripts runs unisolated in the main checkout, or in a worktree on this machine. Never in a cloud session.
 
 ## Agent store
 
-Long-running programs (orchestrate, multi-phase plans) keep durable state in `~/.config/pstack/store/<repo-name>/`: the ledger, `units.tsv`, standing orders, plan files, and the inbox. Upstream kept these in its agent store. Every harness and every bridged run reads the same path, so a program survives a harness restart or a switch to another harness.
+Long-running programs (autopilot runs, multi-phase plans) keep durable state in `~/.config/pstack/store/<repo-name>/`: the ledger, `units.tsv`, standing orders, plan files, and the inbox. Upstream kept these in its agent store. Every harness and every bridged run reads the same path, so a program survives a harness restart or a switch to another harness.
 
 ## Detecting models
 
@@ -134,6 +141,7 @@ Get `<id>` from `pstack-transcripts current --harness codex --id`. `pstack-loop 
 `<scripts>/pstack-loop start --harness opencode --session <id> --every 1h --until '<check command>' --prompt-file <tick.md>`
 
 Get `<id>` from `pstack-transcripts current --harness opencode --id`. `pstack-loop list` and `pstack-loop stop <name>` manage armed loops.
+{{/if}}{{#if agy}}Use the `schedule` tool (`/schedule`) with `CronExpression` for a recurring cadence (for example `'0 * * * *'` for hourly) or `DurationSeconds` for a one-shot timer, and `manage_task` to cancel active schedules. For "run until done" inside one session, you can also use `/goal` or keep working toward the predicate.
 {{/if}}
 Where a skill says "arm {{loop}} with interval X", use the mechanism above. Always give the loop a check that can pass or fail, not a duration.
 {{#if grok}}
@@ -150,7 +158,7 @@ Upstream made `/poteto-mode` sticky through Cursor's Custom Modes. Here, `<scrip
 
 ## MCP discovery
 
-List the MCP servers available to this session from your tool list. Tool names carry their server's name. To confirm which servers are configured, run {{#if claude}}`claude mcp list`{{/if}}{{#if codex}}`codex mcp list`{{/if}}{{#if grok}}`grok mcp list`{{/if}}{{#if opencode}}`opencode mcp list`{{/if}}. A configured server whose tools are not in your session is unavailable this run, so skip it and say so.
+List the MCP servers available to this session from your tool list. Tool names carry their server's name. To confirm which servers are configured, run {{#if claude}}`claude mcp list`{{/if}}{{#if codex}}`codex mcp list`{{/if}}{{#if grok}}`grok mcp list`{{/if}}{{#if opencode}}`opencode mcp list`{{/if}}{{#if agy}}`agy mcp list`{{/if}}. A configured server whose tools are not in your session is unavailable this run, so skip it and say so.
 
 ## Webhooks, Slack and schedules
 

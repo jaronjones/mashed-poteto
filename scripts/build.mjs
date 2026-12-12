@@ -100,6 +100,12 @@ function skillFrontmatter(dirName, data, profile) {
         ["description", description],
         ["metadata", { "opencode/slash": "true", ...(manualOnly ? { "opencode/autoinvoke": "false" } : {}) }],
       ]);
+    case "agy":
+      return emitFrontmatter([
+        ["name", name],
+        ["description", description],
+        ["disable-model-invocation", manualOnly || undefined],
+      ]);
   }
 }
 
@@ -134,6 +140,14 @@ function renderAgent(fileText, profile, file) {
         ["mode", "subagent"],
         // OpenCode denies `task` and `todowrite` inside subagents unless the agent grants them.
         ["permission", readonly ? { edit: "deny" } : { task: "allow", todowrite: "allow" }],
+      ]) + body;
+    case "agy":
+      return emitFrontmatter([
+        ["name", name],
+        ["description", description],
+        ["subagent", true],
+        ["mainAgent", false],
+        ["permissionMode", readonly ? "plan" : "default"],
       ]) + body;
     case "codex": {
       if (body.includes("'''")) throw new Error(`${file}: body contains ''' and cannot be a TOML literal string`);
@@ -176,6 +190,7 @@ function writeManifests(out, profile) {
       skills: "./skills/",
     });
   if (profile.id === "grok") write("plugin.json", { ...meta, skills: "./skills/", agents: "./agents/" });
+  if (profile.id === "agy") write("plugin.json", { ...meta, displayName: "pstack", logo: "assets/logo.png" });
 }
 
 // ---------- tree walk ----------
@@ -239,7 +254,7 @@ const forbidden = [
   [/\.mdc\b/, "Cursor rule file"],
   [/agent-transcripts/, "Cursor transcript path"],
   [/cursor-team-kit/, "cursor-team-kit reference"],
-  [/\b(claude-opus-5-5|grok-4\.7)-(max|xhigh|high|medium|low)(-fast)?\b/, "Cursor model slug"],
+  [/\b(claude-opus-5-5|claude-fable-5-[12]|grok-4\.7|gemini-4-neon)-(max|xhigh|high|medium|low)(-fast)?\b/, "Cursor model slug"],
   [/`Task`|\bTask tool\b|\bTask call|\bTask subagent|`Task` call/, "Cursor Task tool"],
   [/Cursor's built-in|built into Cursor|\bin Cursor\b|Cursor restart|Cursor dashboard|Cursor model picker|cursor automations?|Cursor Slack|Cursor environment|Cursor subagents|Cursor's own|Cursor's docs|Cursor's Plan|Cursor protocol|api2\.cursor\.sh/i, "Cursor-specific feature"],
   [/environment: "(cloud|local)"/, "Cursor spawn environment"],

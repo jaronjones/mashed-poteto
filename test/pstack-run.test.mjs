@@ -22,6 +22,8 @@ test("chooseCli prefers the provider's own CLI, then opencode", () => {
   assert.equal(chooseCli(spec, undefined, ["claude", "opencode"]), "opencode");
   assert.throws(() => chooseCli(spec, undefined, ["claude"]), /no installed CLI serves provider "xai"/);
   assert.equal(chooseCli(spec, "opencode", ["grok", "opencode"]), "opencode");
+  assert.equal(chooseCli(parseModel("google/gemini-4-neon#xhigh"), undefined, ["claude", "agy"]), "agy");
+  assert.equal(chooseCli(parseModel("anthropic/claude-opus-5-5#high"), undefined, ["agy"]), "agy");
   assert.equal(chooseCli(parseModel("auto"), undefined, ["codex", "grok"]), "codex");
 });
 
@@ -48,6 +50,13 @@ test("buildCommand maps read-only, model and effort per CLI", () => {
   const readonlyFull = buildCommand("claude", { ...opts, permissions: "full" }).args;
   assert.ok(readonlyFull.includes("plan"), "--readonly wins over full");
   assert.deepEqual(buildCommand("codex", { ...opts, resume: "abc" }).args.slice(0, 3), ["exec", "resume", "abc"]);
+  const agyRead = buildCommand("agy", { ...opts, spec: parseModel("google/gemini-4-neon#xhigh") });
+  assert.deepEqual(agyRead.args, ["--output-format", "json", "--mode", "plan", "--model", "gemini-4-neon", "--effort", "xhigh", "-p", "Follow the instructions provided on stdin exactly."]);
+  assert.equal(agyRead.stdin, true);
+  assert.deepEqual(agyRead.parse(JSON.stringify({ conversation_id: "c-9", status: "SUCCESS", response: "hi" })), { text: "hi", session: "c-9", error: null });
+  const agyFull = buildCommand("agy", { ...opts, readonly: false, permissions: "full", resume: "c-9", spec: parseModel("google/gemini-4-neon#high") }).args;
+  assert.ok(agyFull.includes("--dangerously-skip-permissions"));
+  assert.ok(agyFull.includes("--conversation"));
 });
 
 test("end to end through a fake CLI: prompt, agent preamble, out file, session id", () => {
@@ -79,6 +88,20 @@ test("exits 3 with a clear message when no CLI serves the provider", () => {
 test("--list marks the harness's native models", () => {
   const out = execFileSync(bin, ["--list", "--harness", "claude"], { env: { ...process.env, PSTACK_RUN_INSTALLED: "claude" }, encoding: "utf8" });
   assert.match(out, /^anthropic\/claude-opus-5-5\tvia claude\tefforts=low,medium,high,xhigh,max\tnative$/m);
+
+  const dir = mkdtempSync(join(tmpdir(), "pstack-run-agy-list-"));
+  const fakeAgy = join(dir, "fake-agy");
+  writeFileSync(
+    fakeAgy,
+    `#!/bin/sh\nprintf '\\rFetching...\\rgemini-4-neon-xhigh   Gemini 4 Neon (XHigh)\\ngemini-4-neon-low     Gemini 4 Neon (Low)\\nclaude-opus-5-5-high  Claude Opus 5.5 (High)\\n'\n`,
+  );
+  chmodSync(fakeAgy, 0o755);
+  const agyOut = execFileSync(bin, ["--list", "--harness", "agy"], {
+    env: { ...process.env, PSTACK_RUN_INSTALLED: "agy", PSTACK_RUN_BIN_AGY: fakeAgy },
+    encoding: "utf8",
+  });
+  assert.match(agyOut, /^google\/gemini-4-neon\tvia agy\tefforts=low,xhigh\tnative$/m);
+  assert.match(agyOut, /^anthropic\/claude-opus-5-5\tvia agy\tefforts=high$/m);
 });
 
 test("full access is opt-in through flag, env, or models.md", () => {

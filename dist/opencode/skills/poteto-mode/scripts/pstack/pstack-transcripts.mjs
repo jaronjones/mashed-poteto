@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // pstack-transcripts: locate and read this workspace's session transcripts for
-// Claude Code, Codex CLI, Grok Build and OpenCode. See references/harness.md → Transcripts.
+// Claude Code, Codex CLI, Grok Build, OpenCode and Antigravity. See references/harness.md → Transcripts.
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 
-const HARNESSES = ["claude", "codex", "grok", "opencode"];
+const HARNESSES = ["claude", "codex", "grok", "opencode", "agy"];
 const USAGE = `usage:
   pstack-transcripts list    [--harness <id|all>] [--since 7d|12h|30m] [--grep <text>] [--subagents] [--workspace <dir>]
   pstack-transcripts current [--harness <id|all>] [--id] [--workspace <dir>]
@@ -271,13 +271,81 @@ function opencodeMessages(file) {
   return out;
 }
 
+// ---- Antigravity (agy): ~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript.jsonl ----
+
+const agyRoot = () => path.join(process.env.AGY_HOME || path.join(home(), ".gemini", "antigravity-cli"), "brain");
+
+function unwrapAgyArg(v) {
+  if (typeof v !== "string") return "";
+  try {
+    const parsed = JSON.parse(v);
+    if (typeof parsed === "string") return parsed;
+  } catch {}
+  return v;
+}
+
+function agyCwd(file) {
+  const id = path.basename(path.resolve(file, "..", "..", ".."));
+  const agyBase = path.dirname(agyRoot());
+  for (const o of readJsonl(file)) {
+    if (typeof o.cwd === "string" && path.isAbsolute(o.cwd)) return o.cwd;
+    if (typeof o.workspace === "string" && path.isAbsolute(o.workspace)) return o.workspace;
+    for (const c of o.tool_calls ?? []) {
+      for (const k of ["Cwd", "DirectoryPath", "SearchPath", "Path"]) {
+        const raw = unwrapAgyArg(c.args?.[k]);
+        if (!raw || !path.isAbsolute(raw)) continue;
+        if (isInside(raw, agyBase) || raw.startsWith("/tmp/")) continue;
+        const dir = k === "Path" ? path.dirname(raw) : raw;
+        return (fs.existsSync(dir) && gitRoot(dir)) || dir;
+      }
+    }
+  }
+  if (process.env.ANTIGRAVITY_CONVERSATION_ID && process.env.ANTIGRAVITY_CONVERSATION_ID === id) {
+    return gitRoot(process.cwd()) ?? process.cwd();
+  }
+  return null;
+}
+
+function agySessions(ws, { sinceMs }) {
+  const out = [];
+  for (const d of listDir(agyRoot())) {
+    if (!d.isDirectory()) continue;
+    const file = path.join(agyRoot(), d.name, ".system_generated", "logs", "transcript.jsonl");
+    if (!fs.existsSync(file)) continue;
+    const mtime = mtimeOf(file);
+    if (sinceMs && mtime < sinceMs) continue;
+    const cwd = agyCwd(file);
+    if (cwd && isInside(cwd, ws)) out.push({ harness: "agy", path: file, id: d.name, mtime });
+  }
+  return out;
+}
+
+function agyMessages(file) {
+  const out = [];
+  for (const o of readJsonl(file)) {
+    if (o.type === "USER_INPUT") {
+      const raw = String(o.content ?? "");
+      const m = raw.match(/<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/);
+      const text = (m ? m[1] : raw).trim();
+      if (text) out.push({ role: "user", text });
+    } else if (o.type === "PLANNER_RESPONSE") {
+      if (o.content?.trim()) out.push({ role: "assistant", text: o.content });
+      for (const c of o.tool_calls ?? []) out.push({ role: "tool", text: `${c.name} ${compact(c.args)}` });
+    } else if (o.type === "GENERIC") {
+      if (o.content != null) out.push({ role: "tool", text: `=> ${compact(o.content)}` });
+    }
+  }
+  return out;
+}
+
 // ---- dispatch ----
 
-const SESSIONS = { claude: claudeSessions, codex: codexSessions, grok: grokSessions, opencode: opencodeSessions };
+const SESSIONS = { claude: claudeSessions, codex: codexSessions, grok: grokSessions, opencode: opencodeSessions, agy: agySessions };
 
 function detect(file) {
   const abs = path.resolve(file);
   if (isInside(abs, opencodeCache())) return "opencode";
+  if (isInside(abs, agyRoot()) || /[/\\]\.system_generated[/\\]logs[/\\]transcript(_full)?\.jsonl$/.test(abs)) return "agy";
   if (isInside(abs, codexRoot()) || /rollout-.*\.jsonl$/.test(abs)) return "codex";
   if (path.basename(abs) === "chat_history.jsonl") return "grok";
   if (abs.endsWith(".jsonl")) return "claude";
@@ -289,6 +357,7 @@ function sessionCwd(harness, file) {
   if (harness === "claude") return claudeCwd(file);
   if (harness === "codex") return codexMeta(file)?.cwd ?? null;
   if (harness === "grok") return decodeURIComponent(path.basename(path.dirname(path.dirname(file))));
+  if (harness === "agy") return agyCwd(file);
   return JSON.parse(fs.readFileSync(file, "utf8")).info?.directory ?? null;
 }
 
@@ -308,7 +377,7 @@ function sessions(harness, ws, opts) {
 }
 
 function render(harness, file, { grep, role } = {}) {
-  const read = { claude: claudeMessages, codex: codexMessages, grok: grokMessages, opencode: opencodeMessages }[harness];
+  const read = { claude: claudeMessages, codex: codexMessages, grok: grokMessages, opencode: opencodeMessages, agy: agyMessages }[harness];
   const needle = grep?.toLowerCase();
   return read(file)
     .map((m) => ({ role: m.role, line: `${m.role}: ${oneLine(m.text)}` }))

@@ -29,7 +29,7 @@ setTimeout(() => {
   const prompt = join(root, "tick.md");
   writeFileSync(prompt, "check CI");
   const env = { HOME: home, PATH: process.env.PATH };
-  for (const h of ["CODEX", "OPENCODE", "CLAUDE", "GROK"]) env[`PSTACK_LOOP_BIN_${h}`] = fake;
+  for (const h of ["CODEX", "OPENCODE", "CLAUDE", "GROK", "AGY"]) env[`PSTACK_LOOP_BIN_${h}`] = fake;
   return { root, home, calls, prompt, env, loops: join(home, ".config", "pstack", "loops") };
 }
 
@@ -86,16 +86,20 @@ test("codex gets the prompt on stdin and --until ends the loop", async () => {
   assert.equal(calls(f)[0].stdin, "check CI");
 });
 
-test("opencode and grok argument shapes", async () => {
+test("opencode, grok, and agy argument shapes", async () => {
   const f = fixture();
   run(f, ["start", "--harness", "opencode", "--session", "s1", "--every", "1s", "--max", "1", "--prompt-file", f.prompt, "--name", "oc"]);
   run(f, ["start", "--harness", "grok", "--session", "s2", "--every", "1s", "--max", "1", "--prompt-file", f.prompt, "--name", "gk"]);
-  await waitFor(() => state(f, "oc").status === "done" && state(f, "gk").status === "done");
+  run(f, ["start", "--harness", "agy", "--session", "s3", "--every", "1s", "--max", "1", "--prompt-file", f.prompt, "--name", "ag"]);
+  await waitFor(() => state(f, "oc").status === "done" && state(f, "gk").status === "done" && state(f, "ag").status === "done");
   const args = calls(f).map((c) => c.args).sort();
   assert.deepEqual(args, [
+    ["--conversation", "s3", "--mode", "accept-edits", "-p", "Follow the instructions provided on stdin exactly."],
     ["-r", "s2", "--permission-mode", "acceptEdits", "--prompt-file", f.prompt],
     ["run", "-s", "s1", "-f", f.prompt, "--", "Follow the instructions in the attached prompt file exactly."],
   ]);
+  const agyCall = calls(f).find((c) => c.args[0] === "--conversation");
+  assert.equal(agyCall.stdin, "check CI");
 });
 
 test("ticks never overlap when a tick outlasts the interval", async () => {

@@ -34,11 +34,10 @@ Merge the entire source pack into the destination:
 
 If this file is already being read from the target destination, treat the copy as complete and run the same verification before continuing.
 
-Ask which harness runs the routes: `claude`, `codex`, `grok`, or `opencode`. Install pstack for that harness on the machine that runs `pstack-hookd`. Run `./install.sh <harness>` from the pstack checkout there. Do not change unrelated harness settings or other plugins.
+Ask which harness runs the routes: `claude`, `codex`, `grok`, `opencode`, or `agy`. Install pstack for that harness on the machine that runs `pstack-hookd`. Run `./install.sh <harness>` from the pstack checkout there. Do not change unrelated harness settings or other plugins.
 
 Start a fresh headless run of that harness rooted in the target repository, for example with `pstack-run --model inherit-parent --via <harness> --cwd <target-repository>`. Verify that these shared pstack skills resolve there:
 
-- `how`
 - `why`
 - `tdd`
 - `unslop`

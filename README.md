@@ -1,6 +1,6 @@
 # mashed-poteto
 
-[pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan ([poteto](https://x.com/poteto)), ported from Cursor to **Claude Code**, **Codex CLI**, **OpenCode** and **Grok Build**. Every skill, playbook, agent, script and template is kept. Cursor-only features are replaced with harness-native equivalents or with small shipped tools.
+[pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan ([poteto](https://x.com/poteto)), ported from Cursor to **Claude Code**, **Codex CLI**, **OpenCode**, **Grok Build** and **Antigravity (agy)**. Every skill, playbook, agent, script and template is kept. Cursor-only features are replaced with harness-native equivalents or with small shipped tools.
 
 The full user README is [`src/README.md`](src/README.md). Each harness gets its own rendering of it in `dist/<harness>/README.md`.
 
@@ -14,8 +14,9 @@ Claude Code (plugin, skills namespaced as `pstack:<name>`):
 ```
 
 Grok Build: `grok plugin install <clone>/dist/grok --trust`.
+Antigravity (`agy`): `agy plugin install <clone>/dist/agy`.
 Codex CLI: `codex plugin marketplace add jaronjones/mashed-poteto`, then `codex plugin add pstack`, then `./install.sh codex --plugin` from a clone for the agents.
-OpenCode, or any harness at user level: `./install.sh <claude|codex|opencode|grok|all>` from a clone (`--dry-run` to preview).
+OpenCode, or any harness at user level: `./install.sh <claude|codex|opencode|grok|agy|all>` from a clone (`--dry-run` to preview).
 
 Then run `/setup-pstack` (`$setup-pstack` on Codex) and start tasks with `/poteto-mode`.
 

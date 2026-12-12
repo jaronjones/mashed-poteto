@@ -12,16 +12,16 @@ import { permissionArgs, resolvePermissions } from "./permissions.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
-const CLIS = ["claude", "codex", "grok", "opencode"];
-const PROVIDER_CLI = { anthropic: "claude", openai: "codex", xai: "grok" };
-const NATIVE_PROVIDER = { claude: "anthropic", codex: "openai", grok: "xai", opencode: null };
-const CLAUDE_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-1"];
+const CLIS = ["claude", "codex", "grok", "opencode", "agy"];
+const PROVIDER_CLI = { anthropic: "claude", openai: "codex", xai: "grok", google: "agy" };
+const NATIVE_PROVIDER = { claude: "anthropic", codex: "openai", grok: "xai", opencode: null, agy: "google" };
+const CLAUDE_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"];
 
 const usage = `usage:
-  pstack-run --model <provider/model#effort|inherit-parent|auto> [--via claude|codex|grok|opencode]
+  pstack-run --model <provider/model#effort|inherit-parent|auto> [--via claude|codex|grok|opencode|agy]
              [--readonly | --permissions default|full] [--agent NAME] [--cwd DIR] [--prompt-file F | --prompt TEXT | stdin]
              [--out F] [--resume SESSION] [--dry-run]
-  pstack-run --list [--harness claude|codex|grok|opencode]`;
+  pstack-run --list [--harness claude|codex|grok|opencode|agy]`;
 
 function fail(code, message) {
   process.stderr.write(`pstack-run: ${message}\n`);
@@ -54,6 +54,7 @@ export function chooseCli(spec, via, installed) {
   const preferred = PROVIDER_CLI[spec.provider];
   if (preferred && installed.includes(preferred)) return preferred;
   if (installed.includes("opencode")) return "opencode";
+  if (spec.provider === "anthropic" && installed.includes("agy")) return "agy";
   throw new Error(`no installed CLI serves provider "${spec.provider}". Install ${preferred ?? "opencode"} or configure that provider in opencode.`);
 }
 
@@ -96,6 +97,26 @@ function catalog(cli) {
   if (cli === "opencode") {
     const out = spawnSync("opencode", ["models"], { encoding: "utf8" }).stdout ?? "";
     return out.split("\n").filter((l) => /^[\w-]+\/\S+$/.test(l.trim())).map((l) => ({ id: l.trim(), efforts: [] }));
+  }
+  if (cli === "agy") {
+    const bin = process.env.PSTACK_RUN_BIN_AGY ?? "agy";
+    const out = spawnSync(bin, ["models"], { encoding: "utf8" }).stdout ?? "";
+    const byModel = new Map();
+    for (const raw of out.split("\n")) {
+      const line = raw.split("\r").pop().trim();
+      const m = line.match(/^([a-z0-9][a-z0-9.-]*)\s+\S/);
+      if (!m) continue;
+      const slug = m[1];
+      const em = slug.match(/^(.*)-(low|medium|high|xhigh|max)$/);
+      const base = em ? em[1] : slug;
+      const eff = em ? em[2] : null;
+      const provider = base.startsWith("claude-") ? "anthropic" : base.startsWith("grok-") ? "xai" : /^(gpt-|o\d|codex)/.test(base) ? "openai" : "google";
+      const id = `${provider}/${base}`;
+      if (!byModel.has(id)) byModel.set(id, { id, efforts: [] });
+      if (eff && !byModel.get(id).efforts.includes(eff)) byModel.get(id).efforts.push(eff);
+    }
+    for (const entry of byModel.values()) entry.efforts.sort((a, b) => EFFORTS.indexOf(a) - EFFORTS.indexOf(b));
+    return [...byModel.values()];
   }
   return [];
 }
@@ -234,6 +255,28 @@ export function buildCommand(cli, { spec, readonly, permissions = "default", cwd
           const session = events.find((e) => e.sessionID)?.sessionID;
           const error = events.find((e) => e.type === "error");
           return { text, session, error: error ? JSON.stringify(error.error ?? error) : null };
+        },
+      };
+    case "agy":
+      return {
+        bin: "agy",
+        args: [
+          "--output-format", "json",
+          ...perms,
+          ...(model ? ["--model", model] : []),
+          ...(effort ? ["--effort", effort] : []),
+          ...(resume ? ["--conversation", resume] : []),
+          ...extra,
+          "-p", "Follow the instructions provided on stdin exactly.",
+        ],
+        stdin: true,
+        parse: (stdout) => {
+          const d = JSON.parse(stdout);
+          return {
+            text: d.response ?? "",
+            session: d.conversation_id,
+            error: d.status && d.status !== "SUCCESS" ? (d.error ?? d.status) : null,
+          };
         },
       };
   }
