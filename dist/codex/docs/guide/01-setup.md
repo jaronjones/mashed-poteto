@@ -12,7 +12,7 @@ codex plugin marketplace add <path-or-git-url-of-mashed-poteto>
 
 Then run `codex plugin add pstack`, or open `/plugins` in a Codex session and install it there. Codex plugins can't carry subagents, so also run `./install.sh codex --plugin` from a clone to install pstack's four agents. Start a new session so the skills load.
 
-`./install.sh <claude|codex|opencode|grok|all>` also works for any harness. It installs at user level and refuses to overwrite a skill with the same name unless you pass `--force`.
+`./install.sh <claude|codex|opencode|grok|agy|all>` also works for any harness. It installs at user level and refuses to overwrite a skill with the same name unless you pass `--force`.
 
 
 ## Pick your models
@@ -25,13 +25,13 @@ $setup-pstack
 
 [`$setup-pstack`](../../skills/setup-pstack/SKILL.md) detects the models you have access to, asks for a reasoning budget, shows you each role (code delegates, judgment, the review panels), and asks what you want. Answer the questions. It writes `~/.config/pstack/models.md`, a small file every pstack skill reads.
 
-The defaults run at `xhigh` reasoning, the same as the `large` budget. `unlimited` lifts each model to its highest tier, up to `max`. Opus goes to `max`. Grok tops out at `xhigh`, so it stays there. `medium` and `small` lower the reasoning and spend fewer tokens.
+The defaults are the same as the `large` budget. Code, prose, and judgment run on Opus 5.5 at `xhigh` reasoning, and the review panels and swarm workers run at `high`. No role runs above `xhigh`. Outside a review panel, Fable 5.2 runs only when you name it for a task or after two Opus 5.5 runs of the same brief fail their check. `medium` lowers each role one level and `small` lowers it two, and both spend fewer tokens.
 
-You only override what you care about. A role with no line in the file keeps the skill's default. To restore a default, delete that role's line. A rerun of `$setup-pstack` keeps any role whose model differs from the default. When a default changes, a file written before the change still pins the old default, so delete those role lines, or delete the file, then run `$setup-pstack` again.
+You only override what you care about. A role with no line in the file keeps the skill's default. To restore a default, delete that role's line. A rerun of `$setup-pstack` keeps any role whose model differs from the default. When a default changes, a file written before the change still pins the old default until you run `$setup-pstack` again. That run replaces the old defaults it recognizes, tells you which, and keeps your other choices. To drop a pin it does not recognize, delete that role's line or the file first.
 
 You might be wondering what happens if you'd rather a role ran on your chat's own model. Set a role to `inherit-parent` or `auto` and pstack omits the subagent `model` field, so the subagent inherits your parent chat model. Both values mean the same thing, and neither is a model slug. For a panel role the value is a list, and one subagent runs per entry, so the list length sets the panel size. Setup also configures `swarm workers`, the default model for every `$swarm` worker unless a race names a model for each arm.
 
-pstack's defaults mix model families. A role on a model Codex CLI can't run in a subagent goes through `pstack-run`, which hands the prompt to the CLI that serves that model (`claude`, `codex`, `grok`, or `opencode`). That CLI has to be installed and logged in. `pstack-run --list` shows every model this machine can reach, and [`harness.md`](../../skills/poteto-mode/references/harness.md#spawning) has the details.
+pstack's defaults mix model families. A role on a model Codex CLI can't run in a subagent goes through `pstack-run`, which hands the prompt to the CLI that serves that model (`claude`, `codex`, `grok`, `agy`, or `opencode`). That CLI has to be installed and logged in. `pstack-run --list` shows every model this machine can reach, and [`harness.md`](../../skills/poteto-mode/references/harness.md#spawning) has the details.
 
 ## Accept the verification offers, or don't
 
@@ -62,7 +62,7 @@ Pick something real but small, and describe it the way you'd describe it to a co
 $poteto-mode add a --json flag to this command. text output stays byte-identical. verify both.
 ```
 
-Watch the todo list. Its first items are the matched playbook's steps copied in, the Feature playbook for this prompt. If `$poteto-mode` skips a step, the step stays in the list with `skip: <reason>`, so you can see what it chose not to do.
+Watch the todo list. Its first items are the matched playbook's steps copied in, the Feature playbook for this prompt.
 
 From here you can type normal follow-ups. Typing `$poteto-mode` attaches the skill to one message, and it fades as the chat moves on. To keep it on, turn on sticky mode once from a terminal:
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // User-level installer. See README → Install.
-// Usage: install.sh <claude|codex|opencode|grok|all> [--plugin] [--force] [--full-access] [--uninstall] [--dry-run]
+// Usage: install.sh <claude|codex|opencode|grok|agy|all> [--plugin] [--force] [--full-access] [--uninstall] [--dry-run]
 
 import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -20,12 +20,14 @@ const targets = {
   codex: { skills: join(home, ".agents", "skills"), agents: join(process.env.CODEX_HOME || join(home, ".codex"), "agents") },
   opencode: { skills: join(home, ".config", "opencode", "skills"), agents: join(home, ".config", "opencode", "agents") },
   grok: { skills: join(home, ".grok", "skills"), agents: join(home, ".grok", "agents") },
+  agy: { skills: join(home, ".gemini", "config", "skills"), agents: join(home, ".gemini", "config", "agents") },
 };
 
 const pluginSteps = {
   claude: [`claude plugin marketplace add ${repo}`, "claude plugin install pstack@mashed-poteto"],
   codex: [`codex plugin marketplace add ${repo}`, "codex plugin add pstack"],
   grok: [`grok plugin install ${join(repo, "dist", "grok")} --trust`],
+  agy: [`agy plugin install ${join(repo, "dist", "agy")}`],
 };
 
 const { values, positionals } = parseArgs({

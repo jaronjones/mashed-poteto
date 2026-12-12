@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-const HARNESSES = ["claude", "codex", "opencode", "grok"];
+const HARNESSES = ["claude", "codex", "opencode", "grok", "agy"];
 const USAGE = `usage: pstack-mode on|off --harness <${HARNESSES.join("|")}|all>\n       pstack-mode status [--harness <${HARNESSES.join("|")}|all>]`;
 const START = "<!-- pstack-mode:start -->";
 const END = "<!-- pstack-mode:end -->";
@@ -23,6 +23,8 @@ function target(harness) {
       return path.join(home, ".config", "opencode", "AGENTS.md");
     case "grok":
       return path.join(home, ".grok", "rules", "pstack-mode.md");
+    case "agy":
+      return path.join(home, ".gemini", "config", "AGENTS.md");
   }
 }
 

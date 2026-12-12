@@ -39,5 +39,9 @@ export function permissionArgs(cli, { readonly, permissions, resume = false }) {
     case "opencode":
       // opencode run follows the permissions in opencode.json; it has no per-run escalation flag.
       return readonly ? ["--agent", "plan"] : [];
+    case "agy":
+      return level === "full"
+        ? ["--dangerously-skip-permissions"]
+        : ["--mode", level === "readonly" ? "plan" : "accept-edits"];
   }
 }

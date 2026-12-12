@@ -67,7 +67,19 @@ function fixture() {
     { type: "tool_result", tool_call_id: "t", content: "contents" },
   ]), now - 20);
 
-  return { root, home, ws, other, claude, codex, grok, now };
+  const agy = join(home, ".gemini", "antigravity-cli", "brain", "a1", ".system_generated", "logs", "transcript.jsonl");
+  put(agy, jsonl([
+    { type: "USER_INPUT", content: "<USER_REQUEST>\nagy hello\n</USER_REQUEST>" },
+    { type: "PLANNER_RESPONSE", tool_calls: [{ name: "read_file", args: { Path: JSON.stringify(join(ws, "a.js")) } }] },
+    { type: "GENERIC", content: "file body" },
+    { type: "PLANNER_RESPONSE", content: "agy reply" },
+  ]), now - 15);
+  put(join(home, ".gemini", "antigravity-cli", "brain", "a2", ".system_generated", "logs", "transcript.jsonl"), jsonl([
+    { type: "USER_INPUT", content: "other agy" },
+    { type: "PLANNER_RESPONSE", tool_calls: [{ name: "read_file", args: { Path: JSON.stringify(join(other, "b.js")) } }] },
+  ]), now - 2);
+
+  return { root, home, ws, other, claude, codex, grok, agy, now };
 }
 
 function run(f, args, { cwd = f.ws, path = join(f.root, "nobin") } = {}) {
@@ -83,8 +95,8 @@ test("list merges harnesses for this workspace only, newest first", () => {
   const f = fixture();
   const r = run(f, ["list"]);
   assert.equal(r.code, 0, r.err);
-  assert.deepEqual(r.lines.map((l) => l.split("\t")[2]), ["g1", "x1", "c1"]);
-  assert.deepEqual(r.lines.map((l) => l.split("\t")[1]), [f.grok, f.codex, f.claude]);
+  assert.deepEqual(r.lines.map((l) => l.split("\t")[2]), ["a1", "g1", "x1", "c1"]);
+  assert.deepEqual(r.lines.map((l) => l.split("\t")[1]), [f.agy, f.grok, f.codex, f.claude]);
   assert.match(r.lines[0].split("\t")[0], /^\d{4}-\d\d-\d\dT/);
   assert.match(r.err, /skipping opencode: opencode is not on PATH/);
 });
@@ -92,7 +104,7 @@ test("list merges harnesses for this workspace only, newest first", () => {
 test("list --subagents, --since and --grep", () => {
   const f = fixture();
   assert.deepEqual(run(f, ["list", "--harness", "claude", "--subagents"]).lines.map((l) => l.split("\t")[2]), ["agent-a", "c1"]);
-  assert.deepEqual(run(f, ["list", "--since", "1m"]).lines.map((l) => l.split("\t")[2]), ["g1", "x1"]);
+  assert.deepEqual(run(f, ["list", "--since", "1m"]).lines.map((l) => l.split("\t")[2]), ["a1", "g1", "x1"]);
   assert.deepEqual(run(f, ["list", "--grep", "flaky"]).lines.map((l) => l.split("\t")[2]), ["c1"]);
   assert.equal(run(f, ["list", "--since", "7x"]).code, 2);
 });
@@ -101,7 +113,8 @@ test("current picks the newest session per harness, --id prints the id", () => {
   const f = fixture();
   assert.deepEqual(run(f, ["current", "--harness", "claude"]).lines, [f.claude]);
   assert.deepEqual(run(f, ["current", "--harness", "codex", "--id"]).lines, ["x1"]);
-  assert.deepEqual(run(f, ["current", "--id"]).lines, ["g1"]);
+  assert.deepEqual(run(f, ["current", "--harness", "agy", "--id"]).lines, ["a1"]);
+  assert.deepEqual(run(f, ["current", "--id"]).lines, ["a1"]);
   const empty = run(f, ["current", "--harness", "grok"], { cwd: f.other });
   assert.equal(empty.code, 1);
   assert.match(empty.err, /no grok session found/);
@@ -129,6 +142,15 @@ test("show renders each format as role lines", () => {
     "tool: => contents",
   ]);
   assert.deepEqual(run(f, ["show", f.grok, "--role", "tool", "--grep", "CONTENTS"]).lines, ["tool: => contents"]);
+  assert.deepEqual(run(f, ["show", f.agy]).lines, [
+    "user: agy hello",
+    `tool: read_file {"Path":${JSON.stringify(JSON.stringify(join(f.ws, "a.js")))}}`,
+    "tool: => file body",
+    "assistant: agy reply",
+  ]);
+  const otherAgy = join(f.home, ".gemini", "antigravity-cli", "brain", "a2", ".system_generated", "logs", "transcript.jsonl");
+  assert.equal(run(f, ["show", otherAgy]).code, 2);
+  assert.equal(run(f, ["show", otherAgy, "--workspace", f.other]).code, 0);
 });
 
 test("show refuses another workspace's transcript unless --workspace is explicit", () => {

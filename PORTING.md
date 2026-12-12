@@ -1,13 +1,13 @@
 # Porting conventions
 
-mashed-poteto is a port of [pstack](https://github.com/cursor/plugins/tree/main/pstack) (Cursor) to Claude Code, Codex CLI, OpenCode and Grok Build. The port is based on cursor/plugins@c742dd61706fbacc1b95f1a20b7b988cf096ce6c. `src/` holds the ported, harness-neutral source. `scripts/build.mjs` renders `src/` into `dist/<harness>/` for each target.
+mashed-poteto is a port of [pstack](https://github.com/cursor/plugins/tree/main/pstack) (Cursor) to Claude Code, Codex CLI, OpenCode, Grok Build and Antigravity (agy). The port is based on cursor/plugins@cdc384e8db8b16cd19717e2d12ed5597c10eaeeb. `src/` holds the ported, harness-neutral source. `scripts/build.mjs` renders `src/` into `dist/<harness>/` for each target.
 
 ## Rules for `src/`
 
 1. Keep every upstream behavior. A Cursor-only capability gets an equivalent, never a deletion. When a harness lacks the primitive, the shipped tools in `skills/poteto-mode/scripts/pstack/` supply it.
 2. Change only what is Cursor-coupled. Keep upstream wording elsewhere so upstream syncs stay diffable.
 3. Never name a harness-specific tool, path or command directly in `src/`. Use a token from the table below. The build fails on unresolved tokens and on leftover Cursor references.
-4. Model values are `provider/model#effort`, for example `anthropic/claude-opus-5-5#xhigh` or `xai/grok-4.7#xhigh`. Upstream's Cursor slugs (`claude-opus-5-5-xhigh`, `grok-4.7-xhigh-fast`) map to these.
+4. Model values are `provider/model#effort`, for example `anthropic/claude-opus-5-5#xhigh` or `google/gemini-4-neon#xhigh`. Upstream's Cursor slugs (`claude-opus-5-5-xhigh-fast`, `claude-fable-5-2-high`, `gemini-4-neon-xhigh`) map to these.
 5. Mechanics (how to spawn with a model, panels, transcripts, loops, isolation) live in one place: `skills/poteto-mode/references/harness.md`. Skills say what to do and point there for how.
 
 ## Tokens
@@ -29,7 +29,7 @@ Tokens are `{{name}}`. Values per harness live in `harness/profiles.mjs`.
 | `{{plan_mode}}` | The harness's plan mode, as a phrase | Claude Code's plan mode |
 | `{{agent_list}}` | Where to check a running agent's status | the background task list |
 
-Conditional text: `{{#if claude}}...{{/if}}`, also `codex`, `opencode`, `grok`, and negation `{{#unless claude}}...{{/unless}}`. Use these sparingly, for a sentence or two. Anything longer belongs in `harness.md`.
+Conditional text: `{{#if claude}}...{{/if}}`, also `codex`, `opencode`, `grok`, `agy`, and negation `{{#unless claude}}...{{/unless}}`. Use these sparingly, for a sentence or two. Anything longer belongs in `harness.md`.
 
 ## Replacements for Cursor-only capabilities
 
@@ -60,7 +60,7 @@ Conditional text: `{{#if claude}}...{{/if}}`, also `codex`, `opencode`, `grok`, 
 
 ## Tools shipped in `skills/poteto-mode/scripts/pstack/`
 
-- `pstack-run`: run a prompt on any `provider/model#effort` through whichever installed CLI serves it (`claude -p`, `codex exec`, `grok -p`, `opencode run`).
+- `pstack-run`: run a prompt on any `provider/model#effort` through whichever installed CLI serves it (`claude -p`, `codex exec`, `grok -p`, `agy -p`, `opencode run`).
 - `pstack-transcripts`: locate and read this workspace's session transcripts for any harness.
 - `pstack-loop`: re-wake a headless session on an interval until a check passes, for harnesses without a native loop.
 - `pstack-hookd`: a local webhook, Slack-events and schedule server that wakes a headless run. Replaces Cursor routines and automations.

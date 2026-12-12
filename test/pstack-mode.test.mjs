@@ -28,12 +28,14 @@ test("on creates parent dirs and one block per file, even when run twice", () =>
     codex: join(home, ".codex", "AGENTS.md"),
     opencode: join(home, ".config", "opencode", "AGENTS.md"),
     grok: join(home, ".grok", "rules", "pstack-mode.md"),
+    agy: join(home, ".gemini", "config", "AGENTS.md"),
   };
   for (const file of Object.values(files)) assert.equal(count(readFileSync(file, "utf8"), START), 1, file);
   assert.match(readFileSync(files.codex, "utf8"), /\$poteto-mode/);
   assert.match(readFileSync(files.claude, "utf8"), /`\/poteto-mode`/);
+  assert.match(readFileSync(files.agy, "utf8"), /`\/poteto-mode`/);
   assert.match(readFileSync(files.claude, "utf8"), /opt out/);
-  assert.match(run("status").out, /claude: on[\s\S]*grok: on/);
+  assert.match(run("status").out, /claude: on[\s\S]*grok: on[\s\S]*agy: on/);
 });
 
 test("on then off restores the original file byte for byte", () => {

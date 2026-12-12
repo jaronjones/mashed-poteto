@@ -19,7 +19,7 @@ When pstack is installed as a plugin, the harness may namespace these types, for
 
 ## Model values
 
-Role lines in `~/.config/pstack/models.md` and skill defaults use `provider/model#effort`, for example `anthropic/claude-opus-5-5#xhigh` or `xai/grok-4.7#xhigh`. Effort is one of `max`, `xhigh`, `high`, `medium`, `low`. Two aliases are always valid: `inherit-parent` and `auto`. Both mean the spawn runs on the parent chat model.
+Role lines in `~/.config/pstack/models.md` and skill defaults use `provider/model#effort`, for example `anthropic/claude-opus-5-5#xhigh` or `google/gemini-4-neon#xhigh`. Effort is one of `max`, `xhigh`, `high`, `medium`, `low`. Two aliases are always valid: `inherit-parent` and `auto`. Both mean the spawn runs on the parent chat model.
 
 When a skill names a role, read that role's line in `~/.config/pstack/models.md`. If the file or the line is missing, use the default the skill gives.
 
@@ -29,7 +29,7 @@ Every spawn resolves to one of three routes. Pick it per model value.
 
 1. **Parent.** The value is `inherit-parent` or `auto`. Spawn natively and leave the model unset.
 2. **Native.** OpenCode's `task` tool cannot set a model per spawn. A value that names the model this chat already runs on counts as Parent. Every other value takes the Bridge.
-3. **Bridge.** Anything else. OpenCode cannot run that model in a subagent, so a subagent runs it through `pstack-run`, which calls whichever installed CLI serves the provider (`claude -p` for `anthropic`, `codex exec` for `openai`, `grok -p` for `xai`, `opencode run` for any provider OpenCode is configured with).
+3. **Bridge.** Anything else. OpenCode cannot run that model in a subagent, so a subagent runs it through `pstack-run`, which calls whichever installed CLI serves the provider (`claude -p` for `anthropic`, `codex exec` for `openai`, `grok -p` for `xai`, `agy -p` for `google`, `opencode run` for any provider OpenCode is configured with).
 
 ### Native spawn parameters
 
@@ -54,7 +54,7 @@ If `pstack-run` reports that no installed CLI serves the provider, run that seat
 
 ### Panels
 
-A panel role (arena runners, architect runners, interrogate reviewers) is a list. One spawn runs per entry, alias entries included, so the list length sets the count. Launch every member of a panel in one message so they run concurrently. Each member takes its own route. A panel can mix native and bridged members.
+A panel role (arena runners, interrogate reviewers) is a list. One spawn runs per entry, alias entries included, so the list length sets the count. Launch every member of a panel in one message so they run concurrently. Each member takes its own route. A panel can mix native and bridged members.
 
 ### Read-only
 
@@ -64,9 +64,9 @@ A bridged session has the bridged CLI's MCP servers, not this session's. Before 
 
 ## Permissions
 
-Unattended runs (Bridge spawns, `pstack-loop` ticks, `pstack-hookd` routes) cannot stop to ask for approval, so their permissions are set up front. Read-only runs are always read-only. Write runs default to each harness's sandbox: `acceptEdits` for `claude` and `grok`, `workspace-write` for `codex`, and opencode.json's permissions for `opencode`. In that mode a run can edit files, but commands outside the user's allowlist are denied, and Codex blocks network and writes outside the workspace (including `git push` and commits from a worktree whose `.git` lives elsewhere).
+Unattended runs (Bridge spawns, `pstack-loop` ticks, `pstack-hookd` routes) cannot stop to ask for approval, so their permissions are set up front. Read-only runs are always read-only. Write runs default to each harness's sandbox: `acceptEdits` for `claude` and `grok`, `accept-edits` for `agy`, `workspace-write` for `codex`, and opencode.json's permissions for `opencode`. In that mode a run can edit files, but commands outside the user's allowlist are denied, and Codex blocks network and writes outside the workspace (including `git push` and commits from a worktree whose `.git` lives elsewhere).
 
-Full access is opt-in. `bridge permissions: full` in `~/.config/pstack/models.md` (written by `setup-pstack` when the user chooses it), `PSTACK_PERMISSIONS=full`, or `--permissions full` on one run switches write runs to `bypassPermissions` or `danger-full-access`. Never enable full access yourself. If a delegate fails on a permission or sandbox denial, report the denial and name the opt-in.
+Full access is opt-in. `bridge permissions: full` in `~/.config/pstack/models.md` (written by `setup-pstack` when the user chooses it), `PSTACK_PERMISSIONS=full`, or `--permissions full` on one run switches write runs to `bypassPermissions`, `--dangerously-skip-permissions`, or `danger-full-access`. Never enable full access yourself. If a delegate fails on a permission or sandbox denial, report the denial and name the opt-in.
 
 ## Isolation
 
@@ -78,7 +78,7 @@ An isolated spawn gets its own checkout, so parallel agents never write the same
 
 ## Agent store
 
-Long-running programs (orchestrate, multi-phase plans) keep durable state in `~/.config/pstack/store/<repo-name>/`: the ledger, `units.tsv`, standing orders, plan files, and the inbox. Upstream kept these in its agent store. Every harness and every bridged run reads the same path, so a program survives a harness restart or a switch to another harness.
+Long-running programs (autopilot runs, multi-phase plans) keep durable state in `~/.config/pstack/store/<repo-name>/`: the ledger, `units.tsv`, standing orders, plan files, and the inbox. Upstream kept these in its agent store. Every harness and every bridged run reads the same path, so a program survives a harness restart or a switch to another harness.
 
 ## Detecting models
 
